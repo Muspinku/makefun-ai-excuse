@@ -21,7 +21,8 @@ if (ENTRY.length < 1 || ENTRY.length > MAX_CHARS || !ENTRY.trim() || ENTRY.inclu
   );
 }
 
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 
 const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
@@ -33,3 +34,10 @@ for (const name of readdirSync(OUTPUT_DIR)) {
   rmSync(join(OUTPUT_DIR, name), { recursive: true, force: true });
 }
 writeFileSync(join(OUTPUT_DIR, "entry.txt"), ENTRY, "utf8");
+
+// Verify the write round-trips byte for byte, and log the digest so
+// the two runs can be compared by hash as well as by bytes.
+if (readFileSync(join(OUTPUT_DIR, "entry.txt"), "utf8") !== ENTRY) {
+  throw new Error("entry.txt does not match ENTRY after writing");
+}
+console.log(`wrote entry.txt: ${ENTRY.length} chars, sha256 ${createHash("sha256").update(ENTRY, "utf8").digest("hex")}`);
